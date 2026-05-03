@@ -196,6 +196,20 @@
         },
         "initializeCommand": "sudo modprobe ip_tables"
     },
+    // Simulates Ubuntu 26.04 where `modprobe iptable_nat` fails inside the
+    // container (the legacy NAT backend is unavailable). Verifies install.sh
+    // falls back to iptables-nft instead of selecting legacy and crashing
+    // dockerd with "Table `nat': Table does not exist".
+    "docker_iptable_nat_unavailable": {
+        "build": {
+            "dockerfile": "Dockerfile"
+        },
+        "features": {
+            "docker-in-docker": {
+                "moby": "false"
+            }
+        }
+    },
     // DO NOT REMOVE: This scenario is used by the docker-in-docker-stress-test workflow
     "docker_with_on_create_command": {
         "image": "mcr.microsoft.com/devcontainers/base:debian",

@@ -310,11 +310,6 @@ if [ "${ADJUSTED_ID}" = "debian" ] && command -v update-ca-certificates > /dev/n
     update-ca-certificates
 fi
 
-# Swap to legacy iptables for compatibility
-if type iptables-legacy > /dev/null 2>&1 && iptables-legacy -L > /dev/null 2>&1; then
-    update-alternatives --set iptables /usr/sbin/iptables-legacy
-    update-alternatives --set ip6tables /usr/sbin/ip6tables-legacy
-fi
 
 # Set up the necessary repositories
 if [ "${USE_MOBY}" = "true" ]; then
@@ -973,6 +968,19 @@ sudo_if() {
         $COMMAND
     fi
 }
+
+# Prefer iptables-legacy if the iptable_nat module can be loaded and NAT rules
+# are functional; otherwise fall back to iptables-nft. Skipped entirely when
+# iptables-legacy or update-alternatives is unavailable.
+if type iptables-legacy > /dev/null 2>&1 && sudo_if update-alternatives --query iptables > /dev/null 2>&1; then
+    if sudo_if modprobe iptable_nat > /dev/null 2>&1 && sudo_if iptables-legacy -t nat -L > /dev/null 2>&1; then
+        sudo_if update-alternatives --set iptables /usr/sbin/iptables-legacy
+        sudo_if update-alternatives --set ip6tables /usr/sbin/ip6tables-legacy
+    else
+        sudo_if update-alternatives --set iptables /usr/sbin/iptables-nft
+        sudo_if update-alternatives --set ip6tables /usr/sbin/ip6tables-nft
+    fi
+fi
 
 retry_docker_start_count=0
 docker_ok="false"

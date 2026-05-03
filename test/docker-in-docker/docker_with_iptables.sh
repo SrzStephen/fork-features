@@ -7,8 +7,6 @@ source dev-container-features-test-lib
 
 # Feature specific tests
 check "iptables works" sudo iptables -L
-check "iptables uses legacy" bash -c "iptables --version | grep legacy"
-
 check "version" docker  --version
 check "docker-ps" bash -c "docker ps"
 check "log-exists" bash -c "ls /tmp/dockerd.log"
